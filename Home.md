@@ -21,13 +21,13 @@ Gromacs推荐使用GNU编译器，最低版本要求为4.8.1。OpenCL最低版�
 解压Gromacs源码包，在源码包顶层目录下创建build目录，所有安装将在这个目录中进行。进入build目录，首先使用cmake进行configure过程：`cmake -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DGMX_MPI=on -DGMX_GPU=on  -DGMX_USE_OPENCL=ON -DOPENCL_LIBRARY=/opt/rocm/opencl/lib/x86_64/libOpenCL.so -DOPENCL_INCLUDE_DIR=/opt/rocm/opencl/include -DGMX_SIMD=auto -DCMAKE_INSTALL_PREFIX=/work/home/zhangyz/gromacs-2018.3-install -DGMX_FFT_LIBRARY=fftw3 -DFFTWF_LIBRARY=/work/home/zhangyz/fftw-3.3.8/build/lib/libfftw3f.so -DFFTWF_INCLUDE_DIR=/work/home/zhangyz/fftw-3.3.8/build/include -DBLAS_LIBRARIES=/work/home/zhangyz/lapack-release-lapack-3.8.0/librefblas.so -DLAPACK_LIBRARIES=/work/home/zhangyz/lapack-release-lapack-3.8.0/liblapack.so -DREGRESSIONTEST_DOWNLOAD=OFF -DCMAKE_PREFIX_PATH=/work/home/zhangyz/lapack-release-lapack-3.8.0:/work/home/zhangyz/fftw-3.3.8/build ..`
 cmake使用-DXXX的格式添加配置及编译参数，例如本文使用-DGMX_GPU=on -DGMX_USE_OPENCL=ON指定通过OpenCL来使用GPU（Nvidia或AMD GPU均可），并通过-DOPENCL_LIBRARY和-DOPENCL_INCLUDE_DIR指定OpenCL的库文件和头文件所在目录。-DGMX_SIMD=auto可以自动识别和使用CPU所支持的最高版本并行指令集，充分利用CPU端的性能。-DCMAKE_INSTALL_PREFIX指定gromacs的安装目录。最后的两个点号指定了顶层CMakeLists.txt文件所在目录，本例中即build目录的上层目录。
 在命令行中执行上述命令进行cmake configure过程，完成以后执行make和make install。可以使用make -j N进行多核并行编译，加快编译速度。
-# 3 算例测试
 
 
-## 3.1 算例准备
+
+# 3 算例准备
 编译安装完成后，Gromacs安装目录的bin目录下会有主可执行程序gmx（或gmx_mpi）和几个环境变量配置文件，source GMXRC可以自动根据所用的shell类型进行环境变量的配置，之后可以正常使用gmx程序。
 本文使用的测试算例为一个随机生成的水分子盒子waterbox，不包含蛋白质分子。可以通过调节模拟盒子大小，生成不同大小的测试算例。本节记录了waterbox算例构建方法，供后续生成新算例参考。算例只需构建一次，后续性能评估测试使用生成的.tpr文件即可。  
-water构建步骤：  
+## 3.1 water构建步骤：  
 1）拷贝一个空的结构文件conf.gro，文件内部包含模拟盒子大小，本体系为 12x12x12 nm；
  
 2）拷贝一个合适的力场文件topol.top，删除[ molecules ]行后面的内容；
@@ -62,7 +62,7 @@ topol.top  拓扑文件
 
 Gromacs中配置文件为 .mdp文件，所有配置选项都在此文件中。  
 
-构建waterbox PME算例：
+## 3.2 构建waterbox PME算例：
 
 1）拷贝配置文件md_pme.mdp  
 
@@ -74,7 +74,7 @@ Gromacs中配置文件为 .mdp文件，所有配置选项都在此文件中。
 
 `gmx mdrun -v -ntmpi 1 -ntomp 4 -gpu_id 0 -deffnm md_pme  `
 
-构建waterbox cutoff算例(关闭PME)： 
+## 3.3 构建waterbox cutoff算例(关闭PME)： 
 
 1）拷贝配置文件md_cutoff.mdp  
 
@@ -85,6 +85,8 @@ Gromacs中配置文件为 .mdp文件，所有配置选项都在此文件中。
 3）算例测试：
 
 `gmx mdrun -v -ntmpi 1 -ntomp 4 -gpu_id 0 -deffnm md_cutoff  `
+
+## 3.4 算例修改
 
 分子动力模拟是显式积分求解过程，每步积分的时间都是固定的。积分步长在 .mdp配置文件中。 
  
